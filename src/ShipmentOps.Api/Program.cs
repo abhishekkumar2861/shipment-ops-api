@@ -13,6 +13,13 @@ builder.Services.AddDbContext<ShipmentOpsDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
 var app = builder.Build();
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<ShipmentOpsDbContext>();
+    await db.Database.MigrateAsync();
+    await SeedData.EnsureSeededAsync(db);
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
