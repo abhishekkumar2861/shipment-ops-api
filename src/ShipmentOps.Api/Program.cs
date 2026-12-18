@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ShipmentOps.Api.Data;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using ShipmentOps.Api.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,7 +16,13 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<ShipmentOpsDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<ShipmentOpsDbContext>(tags: new[] { "ready" });
+
 var app = builder.Build();
+app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
@@ -38,5 +46,10 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
 
 app.Run();
