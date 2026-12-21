@@ -33,3 +33,6 @@ jobs:
 
       - name: Test
         run: dotnet test --no-build -c Release
+
+      - name: Build Docker image
+        run: docker build -t shipmentops-api:${{ github.sha }} .
