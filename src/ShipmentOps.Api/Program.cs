@@ -21,8 +21,18 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<ShipmentOpsDbContext>(tags: new[] { "ready" });
 
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+
+builder.Services.AddCors(options =>
+    options.AddPolicy("web", policy => policy
+        .WithOrigins(allowedOrigins)
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
+
 var app = builder.Build();
 app.UseExceptionHandler();
+app.UseCors("web");
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
